@@ -96,10 +96,10 @@ $ptkp_list    = $conn->query("SELECT * FROM ptkp ORDER BY id_ptkp ASC");
                     <div class="mb-3"><label>Tanggal Masuk</label>
                         <input type="date" name="tgl_masuk" class="form-control" value="<?= $karyawan['tgl_masuk'] ?>"></div>
 
-                    <!-- ====== INFO REKENING BANK (Midtrans) ====== -->
+                    <!-- ====== INFO REKENING BANK (Xendit) ====== -->
                     <hr>
                     <div class="alert alert-info py-2 mb-3" style="font-size:13px;">
-                        <i class="fas fa-university me-1"></i> <strong>Data Rekening Bank</strong> — diperlukan untuk Transfer Gaji via Midtrans
+                        <i class="fas fa-university me-1"></i> <strong>Data Rekening Bank</strong> — diperlukan untuk Transfer Gaji via Xendit
                     </div>
                     <div class="mb-3"><label>No. Rekening Bank</label>
                         <input type="text" name="no_rekening" class="form-control"

@@ -1,6 +1,6 @@
 <?php
 require_once 'config/database.php';
-require_once 'config/midtrans.php';
+require_once 'config/xendit.php';
 require_login();
 
 // Hanya Admin (1) dan Accounting (3) yang boleh akses
@@ -16,7 +16,7 @@ $periode = "$tahun-" . str_pad($bulan, 2, '0', STR_PAD_LEFT);
 // Ambil data penggajian beserta info rekening karyawan
 $result = $conn->query("
     SELECT p.no_penggajian, p.kd_karyawan, p.gaji_bersih, p.status_bayar,
-           p.midtrans_status, p.midtrans_ref_no, p.waktu_transfer, p.midtrans_batch_id,
+           p.xendit_status, p.xendit_disbursement_id, p.waktu_transfer, p.xendit_batch_id,
            k.nm_karyawan, k.no_rekening, k.nama_bank,
            j.nm_jabatan
     FROM penggajian p
@@ -46,7 +46,7 @@ require_once 'includes/header.php';
 ?>
 
 <style>
-.midtrans-badge { display:inline-block; padding:3px 10px; border-radius:12px; font-size:12px; font-weight:600; }
+.xendit-badge { display:inline-block; padding:3px 10px; border-radius:12px; font-size:12px; font-weight:600; }
 .badge-queued    { background:#fff3cd; color:#856404; }
 .badge-processed { background:#d1e7dd; color:#0f5132; }
 .badge-failed    { background:#f8d7da; color:#842029; }
@@ -55,7 +55,7 @@ require_once 'includes/header.php';
 .summary-card { border-radius:16px; padding:20px 24px; color:#fff; margin-bottom:20px; }
 .summary-card.pending  { background: linear-gradient(135deg,#f7971e,#ffd200); }
 .summary-card.done     { background: linear-gradient(135deg,#11998e,#38ef7d); }
-.summary-card.info-midtrans { background: linear-gradient(135deg,#4778ff,#a350d7); }
+.summary-card.info-xendit { background: linear-gradient(135deg,#4778ff,#a350d7); }
 
 #transfer-log {
     max-height:250px; overflow-y:auto;
@@ -71,7 +71,7 @@ require_once 'includes/header.php';
 <div class="page-header">
     <div class="page-title">
         <h4><i class="fas fa-paper-plane me-2" style="color:#4778ff;"></i>Transfer Gaji Massal</h4>
-        <h6>Disbursement gaji karyawan via Midtrans Iris</h6>
+        <h6>Disbursement gaji karyawan via Xendit</h6>
     </div>
     <div class="page-btn">
         <a href="penggajian_proses.php?bulan=<?= $bulan ?>&tahun=<?= $tahun ?>" class="btn btn-secondary">
@@ -118,10 +118,10 @@ require_once 'includes/header.php';
         </div>
     </div>
     <div class="col-md-4">
-        <div class="summary-card info-midtrans">
-            <div style="font-size:13px;opacity:.85;">Mode Midtrans</div>
-            <div style="font-size:20px;font-weight:700;"><?= strtoupper(MIDTRANS_ENV ?? 'sandbox') ?></div>
-            <div style="font-size:13px;">Iris Disbursement API</div>
+        <div class="summary-card info-xendit">
+            <div style="font-size:13px;opacity:.85;">Mode Xendit</div>
+            <div style="font-size:20px;font-weight:700;"><?= strtoupper(XENDIT_ENV ?? 'test') ?></div>
+            <div style="font-size:13px;">Disbursement API</div>
         </div>
     </div>
 </div>
@@ -145,7 +145,7 @@ require_once 'includes/header.php';
 
 <!-- Transfer Log -->
 <div id="transfer-log" class="mb-3">
-    <div class="log-info">> Midtrans Iris Disbursement Log</div>
+    <div class="log-info">> Xendit Disbursement Log</div>
 </div>
 
 <!-- Progress Bar -->
@@ -171,7 +171,7 @@ require_once 'includes/header.php';
                         <th>Rekening</th>
                         <th>Bank</th>
                         <th>Status Bayar</th>
-                        <th>Status Midtrans</th>
+                        <th>Status Xendit</th>
                         <th>Waktu Transfer</th>
                     </tr>
                 </thead>
@@ -179,7 +179,7 @@ require_once 'includes/header.php';
                 <?php foreach ($rows as $row): ?>
                     <?php
                     $canTransfer = ($row['status_bayar'] === 'Belum') && $row['no_rekening'] && $row['nama_bank'];
-                    $midStatus   = $row['midtrans_status'] ?? null;
+                    $xenStatus   = $row['xendit_status'] ?? null;
                     ?>
                     <tr id="row-<?= $row['no_penggajian'] ?>" data-id="<?= $row['no_penggajian'] ?>">
                         <td>
@@ -208,15 +208,15 @@ require_once 'includes/header.php';
                                 <?= $row['status_bayar'] ?>
                             </span>
                         </td>
-                        <td id="midstatus-<?= $row['no_penggajian'] ?>">
-                            <?php if ($midStatus === 'processed'): ?>
-                                <span class="midtrans-badge badge-processed"><i class="fas fa-check me-1"></i>Berhasil</span>
-                            <?php elseif ($midStatus === 'queued'): ?>
-                                <span class="midtrans-badge badge-queued"><i class="fas fa-clock me-1"></i>Queued</span>
-                            <?php elseif ($midStatus === 'failed'): ?>
-                                <span class="midtrans-badge badge-failed"><i class="fas fa-times me-1"></i>Gagal</span>
+                        <td id="xenstatus-<?= $row['no_penggajian'] ?>">
+                            <?php if ($xenStatus === 'processed'): ?>
+                                <span class="xendit-badge badge-processed"><i class="fas fa-check me-1"></i>Berhasil</span>
+                            <?php elseif ($xenStatus === 'queued'): ?>
+                                <span class="xendit-badge badge-queued"><i class="fas fa-clock me-1"></i>Diproses</span>
+                            <?php elseif ($xenStatus === 'failed'): ?>
+                                <span class="xendit-badge badge-failed"><i class="fas fa-times me-1"></i>Gagal</span>
                             <?php else: ?>
-                                <span class="midtrans-badge badge-none">—</span>
+                                <span class="xendit-badge badge-none">—</span>
                             <?php endif; ?>
                         </td>
                         <td id="waktu-<?= $row['no_penggajian'] ?>">
@@ -308,8 +308,8 @@ async function doTransfer(items) {
             });
             const data = await res.json();
             if (data.success) {
-                log(`[${item.nama}] ✓ Berhasil! Ref: ${data.ref_no ?? '-'}`, 'ok');
-                updateRowStatus(item.id, data.midtrans_status ?? 'queued');
+                log(`[${item.nama}] ✓ Berhasil! ID: ${data.disbursement_id ?? '-'}`, 'ok');
+                updateRowStatus(item.id, data.xendit_status ?? 'queued');
             } else {
                 log(`[${item.nama}] ✗ Gagal: ${data.message}`, 'err');
                 updateRowStatus(item.id, 'failed');
@@ -329,12 +329,12 @@ async function doTransfer(items) {
 }
 
 function updateRowStatus(id, status) {
-    const el = document.getElementById('midstatus-' + id);
+    const el = document.getElementById('xenstatus-' + id);
     if (!el) return;
     const badges = {
-        'queued':    '<span class="midtrans-badge badge-queued"><i class="fas fa-clock me-1"></i>Queued</span>',
-        'processed': '<span class="midtrans-badge badge-processed"><i class="fas fa-check me-1"></i>Berhasil</span>',
-        'failed':    '<span class="midtrans-badge badge-failed"><i class="fas fa-times me-1"></i>Gagal</span>',
+        'queued':    '<span class="xendit-badge badge-queued"><i class="fas fa-clock me-1"></i>Diproses</span>',
+        'processed': '<span class="xendit-badge badge-processed"><i class="fas fa-check me-1"></i>Berhasil</span>',
+        'failed':    '<span class="xendit-badge badge-failed"><i class="fas fa-times me-1"></i>Gagal</span>',
     };
     el.innerHTML = badges[status] ?? badges['queued'];
 }
@@ -357,7 +357,7 @@ document.getElementById('btn-check-status').addEventListener('click', async () =
     const data = await res.json();
     if (data.items) {
         data.items.forEach(item => {
-            if (item.midtrans_status) updateRowStatus(item.no_penggajian, item.midtrans_status);
+            if (item.xendit_status) updateRowStatus(item.no_penggajian, item.xendit_status);
         });
         log(`Status diperbarui untuk ${data.items.length} item.`, 'ok');
     }

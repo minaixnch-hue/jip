@@ -96,8 +96,8 @@ CREATE TABLE IF NOT EXISTS `lembur` (
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
--- 7. Tabel MIDTRANS_BATCH
-CREATE TABLE IF NOT EXISTS `midtrans_batch` (
+-- 7. Tabel XENDIT_BATCH (batch transfer gaji via Xendit)
+CREATE TABLE IF NOT EXISTS `xendit_batch` (
   `id` int(10) NOT NULL AUTO_INCREMENT,
   `periode` varchar(7) NOT NULL,
   `total_karyawan` int(5) DEFAULT 0,
@@ -144,9 +144,10 @@ CREATE TABLE IF NOT EXISTS `penggajian` (
   `status_bayar` enum('Belum','Sudah') DEFAULT 'Belum',
   `tanggal_bayar` date DEFAULT NULL,
   `kd_user` varchar(4) DEFAULT NULL,
-  `midtrans_batch_id` int(10) DEFAULT NULL,
-  `midtrans_ref_no` varchar(100) DEFAULT NULL,
-  `midtrans_status` varchar(30) DEFAULT NULL,
+  `xendit_batch_id` int(10) DEFAULT NULL,
+  `xendit_disbursement_id` varchar(100) DEFAULT NULL COMMENT 'ID disbursement dari Xendit',
+  `xendit_external_id` varchar(100) DEFAULT NULL COMMENT 'external_id unik yang dikirim ke Xendit',
+  `xendit_status` varchar(30) DEFAULT NULL COMMENT 'queued|processed|failed',
   `waktu_transfer` datetime DEFAULT NULL,
   PRIMARY KEY (`no_penggajian`),
   UNIQUE KEY `unique_penggajian` (`kd_karyawan`,`periode_penggajian`),
