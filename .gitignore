@@ -1,0 +1,15 @@
+# Dependencies
+/vendor/
+node_modules/
+
+# Environment / secrets
+.env
+config/secrets.php
+
+# Logs
+*.log
+/logs/
+
+# OS
+.DS_Store
+Thumbs.db
