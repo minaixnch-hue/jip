@@ -166,7 +166,7 @@ $page_title = $page_title ?? 'Dashboard';
 <li><a href="penggajian_list.php" class="<?= $current_page=='penggajian_list.php'?'active':'' ?>">Daftar Penggajian</a></li>
 <li><a href="penggajian_proses.php" class="<?= $current_page=='penggajian_proses.php'?'active':'' ?>">Proses Penggajian</a></li>
 <li><a href="bulk_transfer.php" class="<?= $current_page=='bulk_transfer.php'?'active':'' ?>" style="color:#4778ff;">
-    <i class="fas fa-paper-plane me-1"></i> Transfer Gaji (Midtrans)</a></li>
+    <i class="fas fa-paper-plane me-1"></i> Transfer Gaji (Xendit)</a></li>
 </ul>
 </li>
 <?php endif; ?>

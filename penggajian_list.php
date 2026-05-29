@@ -6,7 +6,7 @@ $bulan = str_pad((int)($_GET['bulan'] ?? date('m')), 2, '0', STR_PAD_LEFT);
 $tahun = (int)($_GET['tahun'] ?? date('Y'));
 $redirect_filter = "penggajian_list.php?bulan=$bulan&tahun=$tahun";
 
-// Manual bayar gaji (tanpa Midtrans)
+// Manual bayar gaji (tanpa Xendit)
 if (isset($_GET['bayar'])) {
     $level = (int)(current_user()['level'] ?? 99);
     if (!in_array($level, [1, 3], true)) {
@@ -36,10 +36,10 @@ if (isset($_GET['bayar'])) {
         redirect($redirect_filter);
     }
 
-    // Cegah double-payment jika sudah ada jejak Midtrans
-    $hasMidtransTrace = !empty($row['midtrans_ref_no'] ?? null) || !empty($row['midtrans_status'] ?? null);
-    if ($hasMidtransTrace) {
-        $_SESSION['err'] = 'Tidak bisa bayar manual karena sudah ada transaksi Midtrans.';
+    // Cegah double-payment jika sudah ada jejak transaksi Xendit
+    $hasXenditTrace = !empty($row['xendit_disbursement_id'] ?? null) || !empty($row['xendit_status'] ?? null);
+    if ($hasXenditTrace) {
+        $_SESSION['err'] = 'Tidak bisa bayar manual karena sudah ada transaksi Xendit.';
         redirect($redirect_filter);
     }
 
@@ -80,7 +80,7 @@ $result = $conn->query("SELECT p.*, k.kd_karyawan, k.nm_karyawan, j.nm_jabatan
     <div class="page-btn d-flex gap-2">
         <a href="penggajian_proses.php" class="btn btn-added">Proses Penggajian</a>
         <a href="bulk_transfer.php?bulan=<?= $bulan ?>&tahun=<?= $tahun ?>" class="btn btn-submit">
-            <i class="fas fa-paper-plane me-1"></i> Bayar Massal via Midtrans
+            <i class="fas fa-paper-plane me-1"></i> Bayar Massal via Xendit
         </a>
     </div>
 </div>
@@ -115,7 +115,7 @@ $result = $conn->query("SELECT p.*, k.kd_karyawan, k.nm_karyawan, j.nm_jabatan
                         <th>No Penggajian</th><th>Kode</th><th>Nama Karyawan</th><th>Jabatan</th>
                         <th>Gaji Pokok</th><th>Tunjangan</th><th>Lembur</th>
                         <th>Potongan</th><th>Gaji Bersih</th><th>Status</th>
-                        <th>Status Midtrans</th><th>Aksi</th>
+                        <th>Status Xendit</th><th>Aksi</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -126,7 +126,7 @@ $result = $conn->query("SELECT p.*, k.kd_karyawan, k.nm_karyawan, j.nm_jabatan
                     $grand += $row['gaji_bersih'];
                     $tunjangan = $row['tunj_transport'] + $row['tunj_makan'];
                     $potongan  = $row['total_pinjaman'] + $row['pph21_sebulan'];
-                    $hasMidtransTrace = !empty($row['midtrans_ref_no'] ?? null) || !empty($row['midtrans_status'] ?? null);
+                    $hasXenditTrace = !empty($row['xendit_disbursement_id'] ?? null) || !empty($row['xendit_status'] ?? null);
                 ?>
                     <tr>
                         <td><?= $row['no_penggajian'] ?></td>
@@ -141,16 +141,16 @@ $result = $conn->query("SELECT p.*, k.kd_karyawan, k.nm_karyawan, j.nm_jabatan
                         <td><span class="badges <?= $row['status_bayar']=='Sudah'?'bg-lightgreen':'bg-lightyellow' ?>"><?= $row['status_bayar'] ?></span></td>
                         <td>
                             <?php
-                            $ms = $row['midtrans_status'] ?? null;
-                            if ($ms === 'processed')       echo '<span style="background:#d1e7dd;color:#0f5132;padding:3px 8px;border-radius:10px;font-size:11px;font-weight:600;"><i class="fas fa-check me-1"></i>Berhasil</span>';
-                            elseif ($ms === 'queued')     echo '<span style="background:#fff3cd;color:#856404;padding:3px 8px;border-radius:10px;font-size:11px;font-weight:600;"><i class="fas fa-clock me-1"></i>Queued</span>';
-                            elseif ($ms === 'failed')     echo '<span style="background:#f8d7da;color:#842029;padding:3px 8px;border-radius:10px;font-size:11px;font-weight:600;"><i class="fas fa-times me-1"></i>Gagal</span>';
+                            $xs = $row['xendit_status'] ?? null;
+                            if ($xs === 'processed')       echo '<span style="background:#d1e7dd;color:#0f5132;padding:3px 8px;border-radius:10px;font-size:11px;font-weight:600;"><i class="fas fa-check me-1"></i>Berhasil</span>';
+                            elseif ($xs === 'queued')     echo '<span style="background:#fff3cd;color:#856404;padding:3px 8px;border-radius:10px;font-size:11px;font-weight:600;"><i class="fas fa-clock me-1"></i>Diproses</span>';
+                            elseif ($xs === 'failed')     echo '<span style="background:#f8d7da;color:#842029;padding:3px 8px;border-radius:10px;font-size:11px;font-weight:600;"><i class="fas fa-times me-1"></i>Gagal</span>';
                             else                           echo '<span style="color:#aaa;font-size:12px;">—</span>';
                             ?>
                         </td>
                         <td>
                             <a href="slip_gaji.php?id=<?= $row['no_penggajian'] ?>" class="btn btn-sm btn-info" title="Slip Gaji"><i class="fas fa-print"></i></a>
-                            <?php if ($canManualPay && $row['status_bayar'] === 'Belum' && !$hasMidtransTrace): ?>
+                            <?php if ($canManualPay && $row['status_bayar'] === 'Belum' && !$hasXenditTrace): ?>
                                 <a class="btn btn-sm btn-success ms-1"
                                    href="penggajian_list.php?bayar=<?= $row['no_penggajian'] ?>&bulan=<?= $bulan ?>&tahun=<?= $tahun ?>"
                                    onclick="return confirm('Tandai gaji ini sudah dibayar?')"

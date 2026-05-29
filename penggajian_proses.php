@@ -90,7 +90,7 @@ $gaji_list = $conn->query("SELECT p.*, k.kd_karyawan, k.nm_karyawan, j.nm_jabata
     <div class="page-title"><h4>Proses Penggajian</h4><h6>Perhitungan gaji karyawan per periode</h6></div>
     <div class="page-btn">
         <a href="bulk_transfer.php?bulan=<?= $bulan ?>&tahun=<?= $tahun ?>" class="btn btn-submit">
-            <i class="fas fa-paper-plane me-1"></i> Transfer Gaji via Midtrans
+            <i class="fas fa-paper-plane me-1"></i> Transfer Gaji via Xendit
         </a>
     </div>
 </div>
